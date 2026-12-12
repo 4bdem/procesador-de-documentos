@@ -25,6 +25,7 @@
         <mssql.jdbc.version>12.6.1.jre11</mssql.jdbc.version>
     </properties>
 
+
     <dependencyManagement>
         <dependencies>
             <dependency>
