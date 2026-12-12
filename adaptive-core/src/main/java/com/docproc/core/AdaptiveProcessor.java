@@ -5,6 +5,7 @@ import com.docproc.domain.Document;
 import com.docproc.domain.DocumentMetrics;
 import com.docproc.domain.ProcessingResult;
 import java.util.List;
+import java.util.Objects;
 
 public class AdaptiveProcessor {
 
@@ -12,11 +13,12 @@ public class AdaptiveProcessor {
     private final DocumentAnalyzer analyzer;
 
     public AdaptiveProcessor(List<Strategy<Document, ProcessingResult>> strategies) {
-        this.strategies = List.copyOf(strategies);
+        this.strategies = List.copyOf(Objects.requireNonNull(strategies, "La lista de estrategias no puede ser nula"));
         this.analyzer = new DocumentAnalyzer();
     }
 
     public ProcessingResult process(Document doc) {
+        Objects.requireNonNull(doc, "El documento no puede ser nulo");
         if (strategies.isEmpty()) {
             throw new IllegalStateException("No hay estrategias registradas para: " + doc.id());
         }
@@ -26,10 +28,22 @@ public class AdaptiveProcessor {
     }
 
     private Strategy<Document, ProcessingResult> selectStrategy(DocumentMetrics metrics) {
-        boolean esComplejo = metrics.wordCount() > 20 || metrics.estimatedLoad() > 45.0;
-        if (esComplejo && strategies.size() > 1) {
-            return strategies.get(1);
+        String targetId;
+
+        // Regla 1: documento corto y de carga ligera -> estrategia rapida
+        if (metrics.wordCount() <= 12 && metrics.estimatedLoad() <= 55.0) {
+            targetId = "FastSummary";
         }
-        return strategies.get(0);
+        // Regla 2: documento intermedio -> palabras clave; extenso/alta carga -> analisis en Scala
+        else if (metrics.wordCount() <= 25 && metrics.estimatedLoad() <= 65.0) {
+            targetId = "KeywordExtract";
+        } else {
+            targetId = "ScalaDeepAnalytics";
+        }
+
+        return strategies.stream()
+                .filter(s -> s.id().equalsIgnoreCase(targetId))
+                .findFirst()
+                .orElse(strategies.get(0));
     }
 }
