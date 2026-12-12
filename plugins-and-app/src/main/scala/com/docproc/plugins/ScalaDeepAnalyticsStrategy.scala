@@ -3,6 +3,10 @@ package com.docproc.plugins
 import com.docproc.api.Strategy
 import com.docproc.domain.{Document, ProcessingResult}
 
+/**
+ * @brief Estrategia implementada en Scala 3 para analisis profundo en documentos extensos.
+ */
+
 class ScalaDeepAnalyticsStrategy extends Strategy[Document, ProcessingResult]:
 
   override def id(): String = "ScalaDeepAnalytics"

@@ -13,7 +13,9 @@ import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-
+/**
+ * @brief Repositorio JDBC para persistir y consultar resultados en SQL Server.
+ */
 public class SqlServerResultRepository {
 
     private final String url;
@@ -27,11 +29,17 @@ public class SqlServerResultRepository {
         this.password = System.getenv("DB_PASSWORD");
         this.analyzer = new DocumentAnalyzer();
     }
-
+    /**
+     * @brief Verifica si estan definidas las variables de entorno DB_URL, DB_USER y DB_PASSWORD.
+     * @return true si la configuracion minima esta presente; false en caso contrario.
+     */
     public boolean isConfigured() {
         return url != null && !url.isBlank() && user != null && password != null;
     }
-
+    /**
+     * @brief Crea la tabla processing_results en SQL Server si aun no existe.
+     * @throws SQLException Si ocurre un error de conexion o ejecucion SQL.
+     */
     public void initSchema() throws SQLException {
         String ddl = """
             IF NOT EXISTS (SELECT * FROM sysobjects WHERE name='processing_results' AND xtype='U')
@@ -51,7 +59,12 @@ public class SqlServerResultRepository {
         }
     }
 
-    // CREATE
+    /**
+     * @brief Inserta un nuevo resultado de procesamiento en SQL Server.
+     * @param doc Documento analizado.
+     * @param result Resultado generado por la estrategia seleccionada.
+     * @throws SQLException Si falla la insercion en base de datos.
+     */
     public void save(Document doc, ProcessingResult result) throws SQLException {
         DocumentMetrics metrics = analyzer.analyze(doc);
         String sql = """
@@ -70,7 +83,12 @@ public class SqlServerResultRepository {
         }
     }
 
-    // READ (por document_id)
+    /**
+     * @brief Busca el resultado mas reciente asociado a un identificador de documento.
+     * @param documentId Identificador del documento.
+     * @return Optional con el ProcessingResult encontrado o vacio si no existe.
+     * @throws SQLException Si falla la consulta SQL.
+     */
     public Optional<ProcessingResult> findByDocumentId(String documentId) throws SQLException {
         String sql = """
             SELECT TOP 1 document_id, strategy_id, summary
@@ -94,7 +112,12 @@ public class SqlServerResultRepository {
         return Optional.empty();
     }
 
-    // READ (todos los registros)
+    /**
+     * @brief Obtiene todos los resultados almacenados en la tabla.
+     * @return Lista de resultados registrados.
+     * @throws SQLException Si falla la consulta SQL.
+     */
+    
     public List<ProcessingResult> findAll() throws SQLException {
         String sql = """
             SELECT document_id, strategy_id, summary
@@ -116,7 +139,14 @@ public class SqlServerResultRepository {
         return results;
     }
 
-    // UPDATE
+    /**
+     * @brief Actualiza el resumen guardado para un documento dado.
+     * @param documentId Identificador del documento a actualizar.
+     * @param newSummary Nuevo texto de resumen.
+     * @return Numero de filas afectadas.
+     * @throws SQLException Si falla la actualizacion en base de datos.
+     */
+    
     public int updateSummary(String documentId, String newSummary) throws SQLException {
         String sql = """
             UPDATE processing_results
@@ -131,7 +161,13 @@ public class SqlServerResultRepository {
         }
     }
 
-    // DELETE
+    /**
+     * @brief Elimina los registros asociados a un identificador de documento.
+     * @param documentId Identificador del documento a eliminar.
+     * @return Numero de filas eliminadas.
+     * @throws SQLException Si falla el borrado en base de datos.
+     */
+    
     public int deleteByDocumentId(String documentId) throws SQLException {
         String sql = """
             DELETE FROM processing_results

@@ -9,9 +9,16 @@ import com.docproc.domain.ProcessingResult;
 import com.docproc.persistence.SqlServerResultRepository;
 import com.docproc.plugins.PluginRegistryLoader;
 import java.util.List;
-
+/**
+ * @brief Punto de entrada que carga plugins por Reflection, evalua los escenarios y persiste resultados.
+ */
 public class MainApp {
 
+    /**
+     * @brief Ejecuta los escenarios de prueba cortos, medianos y extensos.
+     * @param args Argumentos de linea de comandos.
+     */ 
+    
     public static void main(String[] args) {
         PluginRegistryLoader loader = new PluginRegistryLoader();
         List<Strategy<Document, ProcessingResult>> strategies = loader.loadPlugins();

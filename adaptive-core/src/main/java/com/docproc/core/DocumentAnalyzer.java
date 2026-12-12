@@ -3,9 +3,17 @@ package com.docproc.core;
 import com.docproc.domain.Document;
 import com.docproc.domain.DocumentMetrics;
 import java.util.Arrays;
-
+/**
+ * @brief Calcula metricas de longitud y carga estimada a partir de un Document.
+ */
 public class DocumentAnalyzer {
-
+    
+    /**
+     * @brief Analiza el contenido del documento y devuelve sus metricas.
+     * @param doc Documento a evaluar.
+     * @return Metricas resultantes (conteo de palabras y carga estimada).
+     */
+    
     public DocumentMetrics analyze(Document doc) {
         String text = doc.content() == null ? "" : doc.content().trim();
         int characterCount = doc.length();
