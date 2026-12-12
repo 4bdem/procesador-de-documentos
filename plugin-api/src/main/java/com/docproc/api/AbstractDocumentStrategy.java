@@ -1,5 +1,7 @@
 package com.docproc.api;
-
+/**
+ * @brief Base abstracta para estrategias Java que procesan un Document y devuelven ProcessingResult.
+ */
 public abstract class AbstractDocumentStrategy<I, O> implements Strategy<I, O> {
 
     private final String strategyId;
@@ -21,7 +23,11 @@ public abstract class AbstractDocumentStrategy<I, O> implements Strategy<I, O> {
             throw new IllegalArgumentException("La entrada no puede ser nula");
         }
     }
-
+    /**
+     * @brief Procesa un documento aplicando la logica concreta de la subclase.
+     * @param doc Documento de entrada a analizar o resumir.
+     * @return Resultado con el identificador del documento, la estrategia y el resumen.
+     */
     @Override
     public abstract O execute(I input);
 }

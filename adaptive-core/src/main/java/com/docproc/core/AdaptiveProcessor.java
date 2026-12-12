@@ -6,7 +6,9 @@ import com.docproc.domain.DocumentMetrics;
 import com.docproc.domain.ProcessingResult;
 import java.util.List;
 import java.util.Objects;
-
+/**
+ * @brief Selecciona y ejecuta dinamicamente la estrategia adecuada segun las metricas del documento.
+ */
 public class AdaptiveProcessor {
 
     private final List<Strategy<Document, ProcessingResult>> strategies;
@@ -16,7 +18,13 @@ public class AdaptiveProcessor {
         this.strategies = List.copyOf(Objects.requireNonNull(strategies, "La lista de estrategias no puede ser nula"));
         this.analyzer = new DocumentAnalyzer();
     }
-
+    
+    /**
+     * @brief Evalua las reglas adaptativas mediante Stream y lambdas y procesa el documento.
+     * @param doc Documento a procesar.
+     * @return Resultado generado por la estrategia seleccionada.
+     */
+    
     public ProcessingResult process(Document doc) {
         Objects.requireNonNull(doc, "El documento no puede ser nulo");
         if (strategies.isEmpty()) {

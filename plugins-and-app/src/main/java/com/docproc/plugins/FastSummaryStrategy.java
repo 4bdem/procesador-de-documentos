@@ -3,7 +3,9 @@ package com.docproc.plugins;
 import com.docproc.api.Strategy;
 import com.docproc.domain.Document;
 import com.docproc.domain.ProcessingResult;
-
+/**
+ * @brief Estrategia rapida enfocada en generar un resumen breve para documentos cortos.
+ */
 public class FastSummaryStrategy implements Strategy<Document, ProcessingResult> {
 
     @Override

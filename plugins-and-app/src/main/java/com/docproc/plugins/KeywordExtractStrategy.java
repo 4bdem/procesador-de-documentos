@@ -8,7 +8,9 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.stream.Collectors;
-
+/**
+ * @brief Estrategia intermedia orientada a extraer palabras clave de documentos medianos.
+ */
 public class KeywordExtractStrategy extends AbstractDocumentStrategy<Document, ProcessingResult> {
 
     private static final int MAX_KEYWORDS = 5;

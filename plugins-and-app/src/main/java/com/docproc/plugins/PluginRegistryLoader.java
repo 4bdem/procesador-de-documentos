@@ -13,6 +13,9 @@ import java.util.Enumeration;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+/**
+ * @brief Descubre, valida e instancia estrategias de procesamiento mediante Reflection.
+ */
 
 public class PluginRegistryLoader {
 
@@ -22,7 +25,10 @@ public class PluginRegistryLoader {
             "com.docproc.plugins.KeywordExtractStrategy",
             "com.docproc.plugins.ScalaDeepAnalyticsStrategy"
     );
-
+    /**
+     * @brief Busca clases candidatas, valida su contrato y construye las estrategias.
+     * @return Lista inmutable de estrategias listas para usarse en AdaptiveProcessor.
+     */
     public List<Strategy<Document, ProcessingResult>> loadPlugins() {
         Set<String> candidateNames = discoverCandidateClassNames();
         List<Strategy<Document, ProcessingResult>> loaded = new ArrayList<>();
