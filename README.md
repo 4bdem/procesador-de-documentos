@@ -125,6 +125,5 @@ mvn clean install
 
 ## Documentación adicional
 
-- Diagrama de clases UML dedicado: [`docs/uml-architecture.md`](docs/uml-architecture.md)
-- Demostración 
- doc/demo-adaptacion.html
+- Diagrama de clases UML dedicado: [`doc/uml-architecture.md`](doc/uml-architecture.md)
+- Demostración interactiva: https://4bdem.github.io/procesador-de-documentos/demo-adaptacion.html
