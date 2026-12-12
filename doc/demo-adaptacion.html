@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cómo funciona la adaptación — Adaptive Document Processor</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-canvas: #060b14;
+      --bg-surface: #0b1322;
+      --bg-elevated: #101c31;
+      --border-subtle: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(148, 163, 184, 0.28);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: var(--bg-canvas);
+      background-image:
+        radial-gradient(ellipse 80% 45% at 50% -10%, rgba(37, 99, 235, 0.16), transparent 70%),
+        radial-gradient(ellipse 55% 35% at 85% 20%, rgba(16, 185, 129, 0.08), transparent 70%);
+      color: #f1f5f9;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    code, pre, .font-mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    /* Pill buttons for scenarios */
+    .pill-btn {
+      background: rgba(15, 25, 45, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      color: #cbd5e1;
+      border-radius: 9999px;
+      padding: 0.5rem 1rem;
+      font-size: 0.875rem;
+      font-weight: 600;
+      transition: all 0.18s ease;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .pill-btn:hover {
+      border-color: rgba(96, 165, 250, 0.55);
+      color: #ffffff;
+      background: rgba(23, 39, 69, 0.95);
+      transform: translateY(-1px);
+    }
+
+    .pill-btn.active {
+      background: rgba(37, 99, 235, 0.22);
+      border-color: #60a5fa;
+      color: #eff6ff;
+      box-shadow: 0 0 0 1px rgba(96, 165, 250, 0.35), 0 8px 24px -6px rgba(37, 99, 235, 0.45);
+    }
+
+    .pill-btn.tour-active {
+      background: rgba(139, 92, 246, 0.24);
+      border-color: #a78bfa;
+      color: #f5f3ff;
+      box-shadow: 0 0 0 1px rgba(167, 139, 250, 0.35), 0 8px 24px -6px rgba(139, 92, 246, 0.45);
+    }
+
+    /* Pipeline stage cards */
+    .stage-card {
+      background: rgba(11, 20, 36, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 1rem;
+      padding: 1.15rem;
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+      position: relative;
+    }
+
+    .stage-card.rules-card {
+      background: linear-gradient(180deg, rgba(46, 26, 89, 0.36) 0%, rgba(16, 22, 42, 0.9) 100%);
+      border-color: rgba(167, 139, 250, 0.45);
+      box-shadow: inset 0 1px 0 rgba(196, 181, 253, 0.15);
+    }
+
+    .stage-card.target-card {
+      background: linear-gradient(180deg, rgba(6, 78, 59, 0.34) 0%, rgba(11, 25, 38, 0.92) 100%);
+      border-color: rgba(52, 211, 153, 0.42);
+      box-shadow: inset 0 1px 0 rgba(110, 231, 183, 0.15);
+    }
+
+    .stage-highlighted {
+      transform: translateY(-3px);
+      border-color: #38bdf8 !important;
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35), 0 14px 30px -10px rgba(14, 165, 233, 0.4) !important;
+    }
+
+    .rules-card.stage-highlighted {
+      border-color: #c084fc !important;
+      box-shadow: 0 0 0 2px rgba(192, 132, 252, 0.4), 0 14px 30px -10px rgba(147, 51, 234, 0.45) !important;
+    }
+
+    .target-card.stage-highlighted {
+      border-color: #34d399 !important;
+      box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.4), 0 14px 30px -10px rgba(16, 185, 129, 0.4) !important;
+    }
+
+    .rule-item {
+      padding: 0.45rem 0.6rem;
+      border-radius: 0.55rem;
+      border: 1px solid transparent;
+      transition: all 0.18s ease;
+    }
+
+    .rule-item.active-rule {
+      background: rgba(168, 85, 247, 0.22);
+      border-color: rgba(192, 132, 252, 0.65);
+      color: #f3e8ff;
+      font-weight: 600;
+      box-shadow: 0 0 16px rgba(168, 85, 247, 0.18);
+    }
+
+    .strategy-pill {
+      border-radius: 0.65rem;
+      padding: 0.55rem 0.75rem;
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      background: rgba(15, 23, 42, 0.65);
+      transition: all 0.2s ease;
+    }
+
+    .strategy-pill.chosen {
+      background: rgba(16, 185, 129, 0.2);
+      border-color: #34d399;
+      box-shadow: 0 0 0 1px rgba(52, 211, 153, 0.35), 0 8px 20px -8px rgba(16, 185, 129, 0.45);
+    }
+
+    .panel-card {
+      background: rgba(10, 18, 33, 0.88);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 1.15rem;
+      box-shadow: 0 20px 45px -25px rgba(0, 0, 0, 0.85);
+    }
+
+    .metric-box {
+      background: rgba(16, 28, 49, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 0.85rem;
+      padding: 0.85rem 1rem;
+    }
+
+    /* Custom scrollbar for console log */
+    .console-scroll::-webkit-scrollbar {
+      width: 7px;
+    }
+    .console-scroll::-webkit-scrollbar-track {
+      background: rgba(8, 14, 26, 0.7);
+      border-radius: 999px;
+    }
+    .console-scroll::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.45);
+      border-radius: 999px;
+    }
+    .console-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.65);
+    }
+  </style>
+</head>
+<body>
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
+    <!-- Encabezado principal -->
+    <header class="mb-6">
+      <div class="flex flex-wrap items-center gap-2 mb-2">
+        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-500/15 text-sky-300 border border-sky-400/30">
+          Adaptive Document Processor
+        </span>
+        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">
+          Java 21 · Scala 3 · Reflection · SQL Server
+        </span>
+      </div>
+      <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight text-white">
+        Cómo funciona la adaptación
+      </h1>
+      <p class="mt-2.5 text-base sm:text-lg text-slate-300 max-w-4xl leading-relaxed">
+        El procesador de documentos cambia de estrategia en tiempo de ejecución según la longitud, complejidad y carga del lote, sin modificar el núcleo (<code class="text-sky-300">adaptive-core</code>) ni la capa de persistencia en SQL Server (<code class="text-emerald-300">SqlServerResultRepository</code>).
+      </p>
+    </header>
+
+    <!-- Selector de escenarios y recorrido paso a paso -->
+    <section aria-label="Selector de escenarios" class="mb-6">
+      <div class="flex flex-wrap items-center gap-2.5" id="scenarioButtons">
+        <button type="button" class="pill-btn active" data-scenario="corto" onclick="selectScenario('corto')">
+          <span>Documento corto</span>
+        </button>
+        <button type="button" class="pill-btn" data-scenario="medio" onclick="selectScenario('medio')">
+          <span>Volumen medio</span>
+        </button>
+        <button type="button" class="pill-btn" data-scenario="profundo" onclick="selectScenario('profundo')">
+          <span>Análisis profundo</span>
+        </button>
+        <button type="button" class="pill-btn" data-scenario="lote" onclick="selectScenario('lote')">
+          <span>Alta carga / Lote</span>
+        </button>
+        <button type="button" class="pill-btn" id="stepTourBtn" data-scenario="paso" onclick="advanceStepTour()">
+          <span>Ver paso a paso</span>
+          <span id="stepBadge" class="hidden text-xs px-1.5 py-0.5 rounded-full bg-violet-400/25 text-violet-200 font-mono">1/4</span>
+        </button>
+      </div>
+
+      <!-- Barra de ayuda cuando está activo el recorrido paso a paso -->
+      <div id="stepTourBanner" class="hidden mt-3 rounded-xl border border-violet-400/40 bg-violet-950/35 px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div class="text-sm text-violet-100">
+          <span class="font-semibold text-violet-300" id="stepTourTitle">Paso 1 de 4:</span>
+          <span id="stepTourDesc">Cargando explicación del paso...</span>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" onclick="advanceStepTour()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-violet-500/30 hover:bg-violet-500/45 text-white border border-violet-300/40 transition cursor-pointer">
+            Siguiente paso →
+          </button>
+          <button type="button" onclick="exitStepTour()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-600/50 transition cursor-pointer">
+            Salir del recorrido
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Diagrama principal horizontal de 4 etapas -->
+    <section aria-label="Flujo adaptativo en 4 pasos" class="panel-card p-4 sm:p-6 mb-6">
+      <div class="grid grid-cols-1 lg:grid-cols-[1fr_auto_1fr_auto_1.12fr_auto_1.12fr] items-stretch gap-3 lg:gap-2.5">
+        <!-- Paso 1: Entrada -->
+        <article id="stage-1" class="stage-card flex flex-col justify-between">
+          <div>
+            <div class="text-[11px] font-bold uppercase tracking-wider text-sky-400 mb-1">
+              PASO 1
+            </div>
+            <h2 class="text-lg font-bold text-white mb-2">Entrada</h2>
+            <p class="text-sm text-slate-300 leading-relaxed mb-3">
+              Documento de texto o informe, conteo de palabras, metadatos de origen y configuración de ejecución.
+            </p>
+            <div id="inputDetailBox" class="text-xs rounded-lg bg-slate-900/80 border border-slate-700/60 p-2.5 text-slate-300 space-y-1 font-mono">
+              <div>doc: <span class="text-sky-300">nota_operativa.md</span></div>
+              <div>tamaño: <span class="text-white">120 palabras</span></div>
+              <div>modo: <span class="text-slate-400">estándar</span></div>
+            </div>
+          </div>
+          <p class="mt-3 pt-2.5 border-t border-slate-800 text-xs font-semibold text-slate-200">
+            No cambia.
+          </p>
+        </article>
+
+        <!-- Flecha 1 -> 2 -->
+        <div class="flex items-center justify-center text-sky-400/90 select-none" aria-hidden="true">
+          <span class="hidden lg:inline text-2xl font-bold px-0.5">→</span>
+          <span class="lg:hidden text-xl font-bold py-0.5">↓</span>
+        </div>
+
+        <!-- Paso 2: Monitor / Evaluador -->
+        <article id="stage-2" class="stage-card flex flex-col justify-between">
+          <div>
+            <div class="text-[11px] font-bold uppercase tracking-wider text-sky-400 mb-1">
+              PASO 2
+            </div>
+            <h2 class="text-lg font-bold text-white mb-2">Monitor / Evaluador</h2>
+            <p class="text-sm text-slate-300 leading-relaxed mb-3">
+              Inspecciona longitud, densidad léxica y carga actual del pool antes de despachar la tarea.
+            </p>
+            <div class="rounded-lg bg-slate-900/80 border border-slate-700/60 p-2.5 space-y-1.5">
+              <div class="flex items-center justify-between text-xs">
+                <span class="text-slate-400">Longitud:</span>
+                <span id="monitorWords" class="font-mono font-semibold text-white">120 palabras</span>
+              </div>
+              <div class="flex items-center justify-between text-xs">
+                <span class="text-slate-400">Latencia est.:</span>
+                <span id="monitorLatency" class="font-mono font-semibold text-sky-300">12 ms</span>
+              </div>
+              <div class="flex items-center justify-between text-xs">
+                <span class="text-slate-400">Carga / Cola:</span>
+                <span id="monitorLoad" class="font-mono font-semibold text-emerald-300">Baja (1 doc)</span>
+              </div>
+            </div>
+          </div>
+          <p id="monitorFootnote" class="mt-3 pt-2.5 border-t border-slate-800 text-xs text-slate-400">
+            Mide volumen y exigencia analítica.
+          </p>
+        </article>
+
+        <!-- Flecha 2 -> 3 -->
+        <div class="flex items-center justify-center text-violet-400/90 select-none" aria-hidden="true">
+          <span class="hidden lg:inline text-2xl font-bold px-0.5">→</span>
+          <span class="lg:hidden text-xl font-bold py-0.5">↓</span>
+        </div>
+
+        <!-- Paso 3: Reglas de decisión -->
+        <article id="stage-3" class="stage-card rules-card flex flex-col justify-between">
+          <div>
+            <div class="text-[11px] font-bold uppercase tracking-wider text-violet-300 mb-1">
+              AQUÍ ESTÁ LO ADAPTATIVO
+            </div>
+            <h2 class="text-lg font-bold text-white mb-2.5">Reglas de decisión</h2>
+            <ul class="space-y-1.5 text-xs font-mono" id="rulesList">
+              <li id="rule-corto" class="rule-item active-rule text-slate-200">
+                Palabras &lt; 500 → <span class="text-sky-300">FastSummary</span>
+              </li>
+              <li id="rule-medio" class="rule-item text-slate-300">
+                500–8,000 pal. → <span class="text-sky-300">KeywordExtract</span>
+              </li>
+              <li id="rule-profundo" class="rule-item text-slate-300">
+                &gt; 8,000 pal. / análisis → <span class="text-emerald-300">ScalaDeepAnalytics</span>
+              </li>
+              <li id="rule-lote" class="rule-item text-slate-300">
+                Lote / alta carga → <span class="text-emerald-300">ScalaDeepAnalytics + SQL</span>
+              </li>
+            </ul>
+          </div>
+          <p id="ruleActiveSummary" class="mt-3 pt-2.5 border-t border-violet-400/25 text-xs text-violet-200">
+            Regla activa: texto breve con respuesta inmediata en Java.
+          </p>
+        </article>
+
+        <!-- Flecha 3 -> 4 -->
+        <div class="flex items-center justify-center text-emerald-400/90 select-none" aria-hidden="true">
+          <span class="hidden lg:inline text-2xl font-bold px-0.5">→</span>
+          <span class="lg:hidden text-xl font-bold py-0.5">↓</span>
+        </div>
+
+        <!-- Paso 4: Componente elegido -->
+        <article id="stage-4" class="stage-card target-card flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-300">
+                MISMO CONTRATO
+              </span>
+              <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-400/15 text-emerald-200 border border-emerald-400/30">
+                Reflection
+              </span>
+            </div>
+            <h2 class="text-lg font-bold text-white mb-2.5">Componente elegido</h2>
+
+            <div class="space-y-2">
+              <div id="comp-FastSummary" class="strategy-pill chosen">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-bold text-white">FastSummary</span>
+                  <span class="font-mono text-[11px] text-sky-300">Java</span>
+                </div>
+              </div>
+
+              <div id="comp-KeywordExtract" class="strategy-pill">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-bold text-white">KeywordExtract</span>
+                  <span class="font-mono text-[11px] text-sky-300">Java</span>
+                </div>
+              </div>
+
+              <div id="comp-ScalaDeepAnalytics" class="strategy-pill">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-bold text-white">ScalaDeepAnalytics</span>
+                  <span class="font-mono text-[11px] text-amber-300">Scala</span>
+                </div>
+                <div id="sqlBadgeHint" class="hidden mt-1 text-[10px] font-mono text-emerald-300">
+                  + Persistencia por lotes en SQL Server
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <p class="mt-3 pt-2.5 border-t border-emerald-400/20 text-xs text-slate-300 leading-relaxed">
+            El núcleo solo invoca el contrato común y guarda resultados en <span class="text-emerald-300 font-mono">SQL Server</span>.
+          </p>
+        </article>
+      </div>
+
+      <!-- Pie explicativo del diagrama -->
+      <p class="mt-4 pt-3.5 border-t border-slate-800/90 text-xs sm:text-sm text-slate-300 leading-relaxed">
+        El núcleo no pregunta si el plugin está escrito en Java o Scala: valida que cumpla el contrato común de estrategia, ejecuta el procesamiento y delega la persistencia en <code class="text-emerald-300">SqlServerResultRepository</code>.
+      </p>
+    </section>
+
+    <!-- Grilla inferior de dos columnas -->
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <!-- Columna izquierda: Lo que ocurre en este escenario + Contrato común -->
+      <div class="panel-card p-5 sm:p-6 flex flex-col justify-between">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-bold text-white mb-4">
+            Lo que ocurre en este escenario
+          </h2>
+
+          <!-- 3 cajas de métricas -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
+            <div class="metric-box">
+              <div class="text-xs font-medium text-slate-400 mb-1">Palabras / Tamaño</div>
+              <div id="metricWords" class="text-lg sm:text-xl font-extrabold text-white font-mono">
+                120 pal.
+              </div>
+            </div>
+            <div class="metric-box">
+              <div class="text-xs font-medium text-slate-400 mb-1">Tiempo / Latencia</div>
+              <div id="metricLatency" class="text-lg sm:text-xl font-extrabold text-sky-400 font-mono">
+                12 ms
+              </div>
+            </div>
+            <div class="metric-box">
+              <div class="text-xs font-medium text-slate-400 mb-1">Estrategia activa</div>
+              <div id="metricStrategy" class="text-base sm:text-lg font-extrabold text-emerald-400 truncate" title="FastSummary">
+                FastSummary
+              </div>
+            </div>
+          </div>
+
+          <!-- Banner destacado de estado -->
+          <div id="scenarioBanner" class="rounded-xl border border-emerald-400/35 bg-emerald-950/35 px-4 py-3 text-sm text-emerald-100 leading-relaxed mb-5">
+            Documento breve detectado: el selector reflexivo instancia <strong>FastSummary</strong> en Java para entregar un resumen inmediato con mínima latencia.
+          </div>
+
+          <!-- Contrato común -->
+          <div>
+            <h3 class="text-base font-bold text-white mb-2">Contrato común</h3>
+            <pre class="rounded-xl bg-[#050911] border border-slate-800 p-3.5 text-xs sm:text-[13px] text-slate-200 overflow-x-auto leading-relaxed"><code>public interface DocumentStrategy&lt;I, O&gt; {
+    String id();
+    boolean supports(DocumentContext context);
+    O execute(I input, DocumentContext context);
+}
+
+// Persistencia desacoplada en SQL Server:
+// SqlServerResultRepository.save(ProcessingResult record);</code></pre>
+            <p class="mt-2.5 text-xs text-slate-300 leading-relaxed">
+              <code class="text-sky-300">FastSummary.java</code>, <code class="text-sky-300">KeywordExtract.java</code> y <code class="text-amber-300">ScalaDeepAnalytics.scala</code> implementan este contrato, y el resultado se almacena mediante <code class="text-emerald-300">SqlServerResultRepository</code>.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Columna derecha: Registro del ciclo + Qué compila Maven -->
+      <div class="panel-card p-5 sm:p-6 flex flex-col justify-between gap-5">
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <h2 class="text-xl sm:text-2xl font-bold text-white">
+              Registro del ciclo
+            </h2>
+            <button type="button" onclick="clearConsoleLog()" class="text-xs font-mono px-2.5 py-1 rounded-md bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-slate-700/70 transition cursor-pointer">
+              Limpiar log
+            </button>
+          </div>
+
+          <!-- Consola oscura con scroll -->
+          <div id="consoleLog" role="log" aria-live="polite" class="console-scroll h-56 overflow-y-auto rounded-xl bg-[#050911] border border-slate-800 p-3.5 font-mono text-xs space-y-2">
+            <!-- Eventos generados dinámicamente -->
+          </div>
+        </div>
+
+        <!-- Qué compila Maven -->
+        <div>
+          <h3 class="text-base font-bold text-white mb-2">Qué compila Maven</h3>
+          <pre class="rounded-xl bg-[#050911] border border-slate-800 p-3.5 text-xs sm:text-[13px] text-slate-200 overflow-x-auto leading-relaxed"><code>plugin-api      -&gt; contrato DocumentStrategy&lt;I, O&gt;
+domain          -&gt; modelos, métricas y repositorio
+adaptive-core   -&gt; monitor, reglas y carga por Reflection
+plugins-and-app -&gt; estrategias Java/Scala, SQL Server y CLI
+
+mvn clean verify</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pie de página con acción Volver a la consigna -->
+    <footer class="mt-7 pt-4 border-t border-slate-800/80 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-sm">
+      <button type="button" id="resetDefaultBtn" onclick="resetToDefault()" class="text-slate-300 hover:text-white font-medium inline-flex items-center gap-1.5 transition cursor-pointer w-fit">
+        <span>← Volver a la consigna</span>
+      </button>
+      <span id="footerHelperNote" class="text-xs text-slate-400">
+        Selecciona un escenario o usa «Ver paso a paso» para inspeccionar el ciclo adaptativo.
+      </span>
+    </footer>
+  </div>
+
+  <script>
+    /**
+     * Definición de los escenarios adaptativos del procesador de documentos.
+     */
+    const SCENARIOS = {
+      corto: {
+        id: 'corto',
+        label: 'Documento corto',
+        fileName: 'nota_operativa.md',
+        wordsLabel: '120 palabras',
+        wordsShort: '120 pal.',
+        mode: 'resumen-rapido',
+        latency: '12 ms',
+        load: 'Baja (1 doc)',
+        monitorNote: 'Texto breve sin complejidad sintáctica alta.',
+        ruleId: 'rule-corto',
+        ruleSummary: 'Regla activa: texto breve (< 500 palabras) prioriza respuesta inmediata en Java.',
+        strategy: 'FastSummary',
+        language: 'Java',
+        sqlPersistence: false,
+        banner: 'Documento breve detectado (120 palabras): el núcleo carga <strong>FastSummary</strong> (Java) vía Reflection en <strong>12 ms</strong> y registra el resumen en SQL Server.',
+        logs: [
+          'Monitor: 120 palabras; carga baja (1 documento)',
+          'Regla evaluada: Palabras < 500 -> FastSummary',
+          'Reflection: FastSummary.java instanciado y validado',
+          'Ejecución: execute() completada en 12 ms -> SQL Server ok'
+        ]
+      },
+      medio: {
+        id: 'medio',
+        label: 'Volumen medio',
+        fileName: 'informe_trimestral.txt',
+        wordsLabel: '2,800 palabras',
+        wordsShort: '2,800 pal.',
+        mode: 'extraccion-claves',
+        latency: '65 ms',
+        load: 'Moderada (4 docs)',
+        monitorNote: 'Documento estructurado con múltiples secciones y términos clave.',
+        ruleId: 'rule-medio',
+        ruleSummary: 'Regla activa: rango medio (500–8,000 palabras) selecciona extracción de palabras clave en Java.',
+        strategy: 'KeywordExtract',
+        language: 'Java',
+        sqlPersistence: false,
+        banner: 'Volumen medio detectado (2,800 palabras): el selector elige <strong>KeywordExtract</strong> (Java) para extraer términos y entidades en <strong>65 ms</strong>.',
+        logs: [
+          'Monitor: 2,800 palabras; carga moderada (4 documentos)',
+          'Regla evaluada: 500-8,000 pal. -> KeywordExtract',
+          'Reflection: KeywordExtract.java resuelto bajo DocumentStrategy',
+          'Ejecución: execute() completada en 65 ms -> persistido en SQL Server'
+        ]
+      },
+      profundo: {
+        id: 'profundo',
+        label: 'Análisis profundo',
+        fileName: 'especificacion_arquitectura.md',
+        wordsLabel: '18,500 palabras',
+        wordsShort: '18,500 pal.',
+        mode: 'analisis-semántico',
+        latency: '210 ms',
+        load: 'Media-alta (2 docs pesados)',
+        monitorNote: 'Alta extensión y densidad semántica; requiere análisis avanzado en Scala.',
+        ruleId: 'rule-profundo',
+        ruleSummary: 'Regla activa: > 8,000 palabras activa análisis profundo en Scala (ScalaDeepAnalytics).',
+        strategy: 'ScalaDeepAnalytics',
+        language: 'Scala',
+        sqlPersistence: false,
+        banner: 'Documento extenso de alta complejidad (18,500 palabras): el núcleo invoca <strong>ScalaDeepAnalytics</strong> (Scala) en <strong>210 ms</strong> manteniendo el mismo contrato.',
+        logs: [
+          'Monitor: 18,500 palabras; alta densidad semántica',
+          'Regla evaluada: > 8,000 pal. / análisis -> ScalaDeepAnalytics',
+          'Reflection: ScalaDeepAnalytics.scala cargado y verificado',
+          'Ejecución: análisis completado en 210 ms -> guardado en SQL Server'
+        ]
+      },
+      lote: {
+        id: 'lote',
+        label: 'Alta carga / Lote',
+        fileName: 'lote_expedientes_q4.zip',
+        wordsLabel: '45,000 palabras',
+        wordsShort: '45,000 pal.',
+        mode: 'batch-sql-server',
+        latency: '340 ms',
+        load: 'Alta (Lote de 25 docs)',
+        monitorNote: 'Lote de alto volumen con escritura consolidada en SQL Server.',
+        ruleId: 'rule-lote',
+        ruleSummary: 'Regla activa: lote de alta carga ejecuta ScalaDeepAnalytics y consolida persistencia en SQL Server.',
+        strategy: 'ScalaDeepAnalytics',
+        language: 'Scala',
+        sqlPersistence: true,
+        banner: 'Escenario de alta carga por lotes (45,000 palabras): se ejecuta <strong>ScalaDeepAnalytics</strong> en <strong>340 ms</strong> y <strong>SqlServerResultRepository</strong> persiste los resultados del lote.',
+        logs: [
+          'Monitor: lote de 45,000 palabras; alta carga de cola',
+          'Regla evaluada: Lote / alta carga -> ScalaDeepAnalytics + SQL',
+          'Reflection: ScalaDeepAnalytics.scala reutilizado sin cambios',
+          'Persistencia: SqlServerResultRepository confirmó lote en 340 ms'
+        ]
+      }
+    };
+
+    /**
+     * Definición del recorrido interactivo paso a paso (Pasos 1 a 4).
+     */
+    const STEP_TOUR = [
+      {
+        stageId: 'stage-1',
+        title: 'Paso 1 de 4 · Entrada',
+        desc: 'Llega el documento con su conteo de palabras, metadatos y configuración. Esta etapa es constante: el formato de entrada no cambia aunque cambie la estrategia.'
+      },
+      {
+        stageId: 'stage-2',
+        title: 'Paso 2 de 4 · Monitor / Evaluador',
+        desc: 'El monitor mide la longitud del texto, la complejidad requerida y la carga actual para entregar señales objetivas al motor de decisión.'
+      },
+      {
+        stageId: 'stage-3',
+        title: 'Paso 3 de 4 · Reglas de decisión',
+        desc: 'El componente adaptativo evalúa los umbrales configurados y selecciona la regla que mejor encaja con el escenario actual.'
+      },
+      {
+        stageId: 'stage-4',
+        title: 'Paso 4 de 4 · Componente elegido y SQL Server',
+        desc: 'Por Reflection se instancia la estrategia correspondiente (Java o Scala) bajo el mismo contrato y el resultado se guarda en SQL Server.'
+      }
+    ];
+
+    let currentScenarioKey = 'corto';
+    let isStepTourActive = false;
+    let stepTourIndex = 0;
+
+    /**
+     * Formatea la hora actual en formato HH:MM:SS para el registro de consola.
+     */
+    function getTimestamp() {
+      const now = new Date();
+      return now.toTimeString().split(' ')[0];
+    }
+
+    /**
+     * Añade una línea con timestamp al registro del ciclo y hace auto-scroll.
+     */
+    function appendLogLine(message, tone = 'normal') {
+      const logContainer = document.getElementById('consoleLog');
+      if (!logContainer) return;
+
+      const row = document.createElement('div');
+      row.className = 'flex items-start gap-2 leading-relaxed';
+
+      const timeSpan = document.createElement('span');
+      timeSpan.className = 'text-slate-500 shrink-0';
+      timeSpan.textContent = `[${getTimestamp()}]`;
+
+      const msgSpan = document.createElement('span');
+      if (tone === 'highlight') {
+        msgSpan.className = 'text-emerald-300';
+      } else if (tone === 'rule') {
+        msgSpan.className = 'text-violet-300';
+      } else if (tone === 'info') {
+        msgSpan.className = 'text-sky-300';
+      } else {
+        msgSpan.className = 'text-slate-200';
+      }
+      msgSpan.textContent = message;
+
+      row.appendChild(timeSpan);
+      row.appendChild(msgSpan);
+      logContainer.appendChild(row);
+      logContainer.scrollTop = logContainer.scrollHeight;
+    }
+
+    /**
+     * Limpia el registro del ciclo y deja un aviso inicial.
+     */
+    function clearConsoleLog() {
+      const logContainer = document.getElementById('consoleLog');
+      if (!logContainer) return;
+      logContainer.innerHTML = '';
+      appendLogLine('Consola reiniciada. Listo para registrar eventos del ciclo.', 'info');
+    }
+
+    /**
+     * Resalta visualmente una tarjeta del flujo (o ninguna si stageId es null).
+     */
+    function highlightStage(stageId) {
+      const ids = ['stage-1', 'stage-2', 'stage-3', 'stage-4'];
+      ids.forEach((id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (stageId && id === stageId) {
+          el.classList.add('stage-highlighted');
+        } else {
+          el.classList.remove('stage-highlighted');
+        }
+      });
+    }
+
+    /**
+     * Selecciona un escenario y actualiza toda la interfaz visual y el registro.
+     */
+    function selectScenario(key, options = {}) {
+      const scenario = SCENARIOS[key];
+      if (!scenario) return;
+
+      currentScenarioKey = key;
+
+      if (!options.keepTour) {
+        isStepTourActive = false;
+        stepTourIndex = 0;
+        document.getElementById('stepTourBanner').classList.add('hidden');
+        document.getElementById('stepBadge').classList.add('hidden');
+        document.getElementById('stepTourBtn').classList.remove('tour-active');
+        highlightStage(null);
+      }
+
+      // Actualizar estado activo de los botones de escenario
+      document.querySelectorAll('#scenarioButtons .pill-btn[data-scenario]').forEach((btn) => {
+        const btnKey = btn.getAttribute('data-scenario');
+        btn.classList.toggle('active', !isStepTourActive && btnKey === key);
+      });
+
+      // Paso 1: Entrada
+      document.getElementById('inputDetailBox').innerHTML = `
+        <div>doc: <span class="text-sky-300">${scenario.fileName}</span></div>
+        <div>tamaño: <span class="text-white">${scenario.wordsLabel}</span></div>
+        <div>modo: <span class="text-slate-400">${scenario.mode}</span></div>
+      `;
+
+      // Paso 2: Monitor
+      document.getElementById('monitorWords').textContent = scenario.wordsLabel;
+      document.getElementById('monitorLatency').textContent = scenario.latency;
+      document.getElementById('monitorLoad').textContent = scenario.load;
+      document.getElementById('monitorFootnote').textContent = scenario.monitorNote;
+
+      // Paso 3: Reglas de decisión
+      document.querySelectorAll('#rulesList .rule-item').forEach((item) => {
+        item.classList.remove('active-rule');
+      });
+      const activeRuleEl = document.getElementById(scenario.ruleId);
+      if (activeRuleEl) {
+        activeRuleEl.classList.add('active-rule');
+      }
+      document.getElementById('ruleActiveSummary').textContent = scenario.ruleSummary;
+
+      // Paso 4: Componente elegido
+      ['FastSummary', 'KeywordExtract', 'ScalaDeepAnalytics'].forEach((compName) => {
+        const compEl = document.getElementById(`comp-${compName}`);
+        if (compEl) {
+          compEl.classList.toggle('chosen', compName === scenario.strategy);
+        }
+      });
+
+      const sqlBadge = document.getElementById('sqlBadgeHint');
+      if (sqlBadge) {
+        sqlBadge.classList.toggle('hidden', !(scenario.strategy === 'ScalaDeepAnalytics' && scenario.sqlPersistence));
+      }
+
+      // Tarjeta inferior izquierda: métricas y banner
+      document.getElementById('metricWords').textContent = scenario.wordsShort;
+      document.getElementById('metricLatency').textContent = scenario.latency;
+      document.getElementById('metricStrategy').textContent = scenario.strategy;
+      document.getElementById('metricStrategy').title = `${scenario.strategy} (${scenario.language})`;
+      document.getElementById('scenarioBanner').innerHTML = scenario.banner;
+
+      // Registrar eventos del escenario en la consola
+      if (!options.silentLog) {
+        appendLogLine(`--- Escenario activo: ${scenario.label} ---`, 'info');
+        scenario.logs.forEach((line, idx) => {
+          const tone = idx === 1 ? 'rule' : (idx === scenario.logs.length - 1 ? 'highlight' : 'normal');
+          appendLogLine(line, tone);
+        });
+      }
+    }
+
+    /**
+     * Avanza por los pasos 1 a 4 en el modo "Ver paso a paso".
+     */
+    function advanceStepTour() {
+      if (!isStepTourActive) {
+        isStepTourActive = true;
+        stepTourIndex = 0;
+        appendLogLine('Modo recorrido paso a paso iniciado (Pasos 1 a 4).', 'rule');
+      } else {
+        stepTourIndex = (stepTourIndex + 1) % STEP_TOUR.length;
+      }
+
+      const currentStep = STEP_TOUR[stepTourIndex];
+
+      // Quitar clase active de botones de escenario y marcar botón de paso a paso
+      document.querySelectorAll('#scenarioButtons .pill-btn[data-scenario]').forEach((btn) => {
+        btn.classList.remove('active');
+      });
+      const tourBtn = document.getElementById('stepTourBtn');
+      tourBtn.classList.add('tour-active');
+
+      const badge = document.getElementById('stepBadge');
+      badge.textContent = `${stepTourIndex + 1}/4`;
+      badge.classList.remove('hidden');
+
+      const banner = document.getElementById('stepTourBanner');
+      banner.classList.remove('hidden');
+      document.getElementById('stepTourTitle').textContent = currentStep.title + ':';
+      document.getElementById('stepTourDesc').textContent = currentStep.desc;
+
+      highlightStage(currentStep.stageId);
+      appendLogLine(`${currentStep.title} -> ${currentStep.desc}`, 'rule');
+    }
+
+    /**
+     * Sale del recorrido paso a paso y vuelve al escenario actual seleccionado.
+     */
+    function exitStepTour() {
+      isStepTourActive = false;
+      stepTourIndex = 0;
+      document.getElementById('stepTourBanner').classList.add('hidden');
+      document.getElementById('stepBadge').classList.add('hidden');
+      document.getElementById('stepTourBtn').classList.remove('tour-active');
+      highlightStage(null);
+
+      document.querySelectorAll('#scenarioButtons .pill-btn[data-scenario]').forEach((btn) => {
+        btn.classList.toggle('active', btn.getAttribute('data-scenario') === currentScenarioKey);
+      });
+
+      appendLogLine(`Recorrido finalizado. Manteniendo escenario: ${SCENARIOS[currentScenarioKey].label}.`, 'info');
+    }
+
+    /**
+     * Restablece la vista al escenario por defecto ("Documento corto") y muestra una nota de ayuda.
+     */
+    function resetToDefault() {
+      selectScenario('corto', { silentLog: true });
+      const note = document.getElementById('footerHelperNote');
+      if (note) {
+        note.textContent = 'Vista restablecida a «Documento corto» (120 palabras · FastSummary · SQL Server).';
+      }
+      appendLogLine('Vista restablecida al escenario inicial: Documento corto.', 'info');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // Inicialización al cargar la página
+    window.addEventListener('DOMContentLoaded', () => {
+      const initial = SCENARIOS.corto;
+      selectScenario('corto', { silentLog: true });
+      appendLogLine('Adaptive Document Processor inicializado.', 'info');
+      initial.logs.forEach((line, idx) => {
+        const tone = idx === 1 ? 'rule' : (idx === initial.logs.length - 1 ? 'highlight' : 'normal');
+        appendLogLine(line, tone);
+      });
+    });
+  </script>
+</body>
+</html>
