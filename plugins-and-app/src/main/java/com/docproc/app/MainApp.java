@@ -7,19 +7,15 @@ import com.docproc.domain.Document;
 import com.docproc.domain.DocumentMetrics;
 import com.docproc.domain.ProcessingResult;
 import com.docproc.persistence.SqlServerResultRepository;
-import com.docproc.plugins.FastSummaryStrategy;
-import com.docproc.plugins.KeywordExtractStrategy;
-import com.docproc.plugins.ScalaDeepAnalyticsStrategy;
+import com.docproc.plugins.PluginRegistryLoader;
 import java.util.List;
 
 public class MainApp {
 
     public static void main(String[] args) {
-        List<Strategy<Document, ProcessingResult>> strategies = List.of(
-                new FastSummaryStrategy(),
-                new KeywordExtractStrategy(),
-                new ScalaDeepAnalyticsStrategy()
-        );
+        PluginRegistryLoader loader = new PluginRegistryLoader();
+        List<Strategy<Document, ProcessingResult>> strategies = loader.loadPlugins();
+
         AdaptiveProcessor processor = new AdaptiveProcessor(strategies);
         DocumentAnalyzer analyzer = new DocumentAnalyzer();
 
