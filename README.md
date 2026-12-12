@@ -126,3 +126,5 @@ mvn clean install
 ## Documentación adicional
 
 - Diagrama de clases UML dedicado: [`docs/uml-architecture.md`](docs/uml-architecture.md)
+- Demostración 
+ doc/demo-adaptacion.html
