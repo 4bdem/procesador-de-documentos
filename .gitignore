@@ -3,3 +3,4 @@ target/
 *.class
 nbproject/private/
 .mvn/timing.properties
+docs/doxygen/

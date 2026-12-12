@@ -1,0 +1,21 @@
+PROJECT_NAME           = "Adaptive Document Processor"
+PROJECT_BRIEF          = "Sistema multi-modulo en Java 21 y Scala 3.3.4 con seleccion adaptativa, Reflection y SQL Server"
+OUTPUT_DIRECTORY       = docs/doxygen
+CREATE_SUBDIRS         = NO
+
+INPUT                  = plugin-api/src domain/src adaptive-core/src plugins-and-app/src README.md docs/architecture.md docs/uml-architecture.md
+RECURSIVE              = YES
+FILE_PATTERNS          = *.java *.scala *.md
+
+OPTIMIZE_OUTPUT_JAVA   = YES
+EXTRACT_ALL            = YES
+EXTRACT_PRIVATE        = NO
+EXTRACT_STATIC         = YES
+JAVADOC_AUTOBRIEF      = YES
+
+GENERATE_HTML          = YES
+GENERATE_LATEX         = NO
+HAVE_DOT               = NO
+
+QUIET                  = YES
+WARN_IF_UNDOCUMENTED   = NO
